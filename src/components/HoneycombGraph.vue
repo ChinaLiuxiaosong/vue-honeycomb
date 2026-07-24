@@ -4,7 +4,7 @@
         :style="{ '--hexagonal-layout-item-size': `${itemSize}px` }"
         @click="selectedPoint = undefined"
     >
-        <HexagonalLayout :data="computedData">
+        <HexagonalLayout ref="hexagonalLayout" :data="computedData">
             <template #="{ item }">
                 <div
                     class="honeycomb-graph-item"
@@ -32,7 +32,8 @@ import { backgroundColorGroup, textStyleGroup, type BackgroundColor } from '@/st
 import Hexagon from './Hexagon.vue'
 import HexagonalLayout, { type HexagonalItem, type HexagonalPoint } from './HexagonalLayout.vue'
 import { last, remove } from 'lodash-es'
-import { computed, onBeforeMount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeMount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import type { Point } from './CanvasPanel.vue'
 import {
     buildGroundPointsLevel1,
     buildGroundPointsLevel2,
@@ -88,6 +89,18 @@ const nodeStyleList = computed(() =>
 
 const dataGroup = ref<GroupedHexagonalData[]>([])
 
+const hexagonalLayout = useTemplateRef('hexagonalLayout')
+
+function pointToResetOffset(point: HexagonalPoint): Point {
+    const itemSize = props.itemSize
+    const itemOffset = 2
+    const ratio = 1.1547
+    return {
+        x: -(point[0] / 2) * (itemSize + itemOffset),
+        y: point[1] * (itemSize * ratio * 0.75 + itemOffset),
+    }
+}
+
 type StyledHexagonalData = HexagonalData & {
     styleIndex: number
     isPrimary?: boolean
@@ -139,6 +152,7 @@ const primaryPoint = computed(() => computedData.value.findLast((it) => it.isTop
 watch(primaryPoint, () => {
     if (primaryPoint.value) {
         emit('root-change', primaryPoint.value.node)
+        hexagonalLayout.value?.setResetOffset(pointToResetOffset(primaryPoint.value.point))
     }
 })
 

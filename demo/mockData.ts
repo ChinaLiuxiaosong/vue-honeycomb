@@ -1,110 +1,181 @@
-import type { HoneycombGraphRootNode } from 'vue-honeycomb'
+import type { HoneycombGraphNode, HoneycombGraphRootNode } from 'vue-honeycomb'
 
-const database: Record<string, HoneycombGraphRootNode> = {
-    root: {
-        id: 'root',
-        label: '人工智能',
-        chlidren: [
-            { id: 'ml', label: '机器学习' },
-            { id: 'dl', label: '深度学习' },
-            { id: 'nlp', label: '自然语言处理' },
-            { id: 'cv', label: '计算机视觉' },
-            { id: 'rl', label: '强化学习' },
-            { id: 'kg', label: '知识图谱' },
-            { id: 'genai', label: '生成式 AI' },
-        ],
-    },
-    ml: {
-        id: 'ml',
-        label: '机器学习',
-        chlidren: [
-            { id: 'supervised', label: '监督学习' },
-            { id: 'unsupervised', label: '无监督学习' },
-            { id: 'ensemble', label: '集成学习' },
-            { id: 'svm', label: '支持向量机' },
-            { id: 'knn', label: 'K 近邻' },
-            { id: 'naive-bayes', label: '朴素贝叶斯' },
-        ],
-    },
-    dl: {
-        id: 'dl',
-        label: '深度学习',
-        chlidren: [
-            { id: 'cnn', label: '卷积神经网络' },
-            { id: 'rnn', label: '循环神经网络' },
-            { id: 'transformer', label: 'Transformer' },
-            { id: 'gan', label: '生成对抗网络' },
-            { id: 'autoencoder', label: '自编码器' },
-        ],
-    },
-    nlp: {
-        id: 'nlp',
-        label: '自然语言处理',
-        chlidren: [
-            { id: 'tokenization', label: '分词' },
-            { id: 'ner', label: '命名实体识别' },
-            { id: 'sentiment', label: '情感分析' },
-            { id: 'mt', label: '机器翻译' },
-            { id: 'qa', label: '问答系统' },
-            { id: 'llm', label: '大语言模型' },
-        ],
-    },
-    cv: {
-        id: 'cv',
-        label: '计算机视觉',
-        chlidren: [
-            { id: 'classification', label: '图像分类' },
-            { id: 'detection', label: '目标检测' },
-            { id: 'segmentation', label: '图像分割' },
-            { id: 'ocr', label: '文字识别' },
-            { id: 'face', label: '人脸识别' },
-        ],
-    },
-    rl: {
-        id: 'rl',
-        label: '强化学习',
-        chlidren: [
-            { id: 'q-learning', label: 'Q-Learning' },
-            { id: 'policy-gradient', label: '策略梯度' },
-            { id: 'actor-critic', label: 'Actor-Critic' },
-            { id: 'dqn', label: '深度 Q 网络' },
-            { id: 'ppo', label: 'PPO' },
-        ],
-    },
-    kg: {
-        id: 'kg',
-        label: '知识图谱',
-        chlidren: [
-            { id: 'entity', label: '实体抽取' },
-            { id: 'relation', label: '关系抽取' },
-            { id: 'reasoning', label: '知识推理' },
-            { id: 'embedding', label: '知识表示' },
-            { id: 'question', label: '知识问答' },
-        ],
-    },
-    genai: {
-        id: 'genai',
-        label: '生成式 AI',
-        chlidren: [
-            { id: 'gpt', label: 'GPT' },
-            { id: 'diffusion', label: '扩散模型' },
-            { id: 'vae', label: '变分自编码器' },
-            { id: 'prompt', label: '提示工程' },
-            { id: 'agent', label: 'AI Agent' },
-        ],
-    },
+const conceptPool = [
+    '人工智能',
+    '机器学习',
+    '深度学习',
+    '神经网络',
+    '卷积神经网络',
+    '循环神经网络',
+    'Transformer',
+    '注意力机制',
+    '强化学习',
+    '生成对抗网络',
+    '变分自编码器',
+    '扩散模型',
+    'GPT',
+    'BERT',
+    '大语言模型',
+    '提示工程',
+    'AI Agent',
+    '自然语言处理',
+    '分词',
+    '命名实体识别',
+    '情感分析',
+    '机器翻译',
+    '问答系统',
+    '文本摘要',
+    '计算机视觉',
+    '图像分类',
+    '目标检测',
+    '图像分割',
+    '人脸识别',
+    '文字识别',
+    '姿态估计',
+    '图像生成',
+    '风格迁移',
+    '知识图谱',
+    '实体抽取',
+    '关系抽取',
+    '知识推理',
+    '知识表示',
+    '图神经网络',
+    '推荐系统',
+    '协同过滤',
+    '聚类',
+    '降维',
+    '主成分分析',
+    '支持向量机',
+    '决策树',
+    '随机森林',
+    '梯度提升',
+    'K 近邻',
+    '朴素贝叶斯',
+    '逻辑回归',
+    '线性回归',
+    '过拟合',
+    '欠拟合',
+    '交叉验证',
+    '正则化',
+    'Dropout',
+    '批归一化',
+    '学习率',
+    '损失函数',
+    '反向传播',
+    '优化器',
+    'SGD',
+    'Adam',
+    '迁移学习',
+    '微调',
+    '零样本学习',
+    '少样本学习',
+    '自监督学习',
+    '对比学习',
+    '多模态学习',
+    '语义分割',
+    '实例分割',
+    '目标跟踪',
+    '光流估计',
+    '超分辨率',
+    '去噪',
+    '异常检测',
+    '时间序列预测',
+    '序列标注',
+    '依存句法分析',
+    '语义角色标注',
+    '词嵌入',
+    'Word2Vec',
+    'GloVe',
+    'FastText',
+    '信息检索',
+    '向量数据库',
+    '检索增强生成',
+    'RAG',
+    '模型蒸馏',
+    '模型量化',
+    '模型剪枝',
+    '联邦学习',
+    '差分隐私',
+    '可解释 AI',
+    '公平性',
+    '数据增强',
+    '主动学习',
+    '半监督学习',
+    '集成学习',
+    'Bagging',
+    'Boosting',
+    'Stacking',
+    '马尔可夫决策过程',
+    'Q-Learning',
+    '策略梯度',
+    'Actor-Critic',
+    'PPO',
+    '蒙特卡洛树搜索',
+    '多臂老虎机',
+]
+
+const NODE_COUNT = 100
+const MIN_DEGREE = 2
+const MAX_DEGREE = 20
+
+function buildGraph() {
+    const nodes: HoneycombGraphNode[] = Array.from({ length: NODE_COUNT }, (_, i) => ({
+        id: `node-${i}`,
+        label: conceptPool[i % conceptPool.length],
+    }))
+
+    const edges = new Map<string, Set<string>>()
+    for (const node of nodes) {
+        edges.set(node.id, new Set())
+    }
+
+    function connect(a: string, b: string) {
+        if (a === b) return
+        edges.get(a)!.add(b)
+        edges.get(b)!.add(a)
+    }
+
+    // 先构建一个主干环，保证图基本连通
+    for (let i = 0; i < NODE_COUNT; i++) {
+        connect(nodes[i].id, nodes[(i + 1) % NODE_COUNT].id)
+    }
+
+    // 再为每个节点随机添加若干条边
+    for (const node of nodes) {
+        const degree = MIN_DEGREE + Math.floor(Math.random() * (MAX_DEGREE - MIN_DEGREE + 1))
+        while (edges.get(node.id)!.size < degree) {
+            const target = nodes[Math.floor(Math.random() * NODE_COUNT)].id
+            connect(node.id, target)
+        }
+    }
+
+    return { nodes, edges }
 }
 
+const { nodes, edges } = buildGraph()
+const nodeMap = new Map(nodes.map((n) => [n.id, n]))
+
 export function loadData(id?: string): Promise<HoneycombGraphRootNode> {
-    const key = id ?? 'root'
-    const node = database[key]
+    const key = id ?? nodes[0].id
+    const node = nodeMap.get(key)
+
     return new Promise((resolve, reject) => {
         setTimeout(() => {
-            if (node) {
-                resolve({ ...node, chlidren: [...node.chlidren] })
-            } else {
+            if (!node) {
                 reject(new Error(`未找到节点: ${key}`))
+                return
             }
+
+            const neighborIds = edges.get(key) ?? new Set()
+            const chlidren: HoneycombGraphNode[] = Array.from(neighborIds)
+                .map((neighborId) => nodeMap.get(neighborId))
+                .filter((n): n is HoneycombGraphNode => !!n)
+
+            resolve({
+                id: node.id,
+                label: node.label,
+                chlidren,
+            })
         }, 300 + Math.random() * 400)
     })
 }

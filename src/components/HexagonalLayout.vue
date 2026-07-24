@@ -1,5 +1,5 @@
 <template>
-    <CanvasPanel class="hexagonal-layout">
+    <CanvasPanel ref="canvasPanel" class="hexagonal-layout">
         <div class="hexagonal-xOy">
             <Hexagon
                 v-for="item of data"
@@ -14,7 +14,8 @@
 </template>
 
 <script setup lang="ts" generic="T extends HexagonalItem">
-import CanvasPanel from './CanvasPanel.vue'
+import { useTemplateRef } from 'vue'
+import CanvasPanel, { type Point } from './CanvasPanel.vue'
 import Hexagon from './Hexagon.vue'
 
 /** 坐标需要同奇偶，`[odd, odd]`/`[even, even]` */
@@ -25,6 +26,14 @@ export interface HexagonalItem {
 }
 
 defineProps<{ data?: T[] }>()
+
+const canvasPanel = useTemplateRef('canvasPanel')
+
+function setResetOffset(offset: Point) {
+    canvasPanel.value?.setResetOffset(offset)
+}
+
+defineExpose({ setResetOffset })
 </script>
 
 <style lang="less">

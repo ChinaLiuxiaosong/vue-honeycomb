@@ -28,9 +28,11 @@ const containerTransformOrigin = ref<Point>()
 
 const containerScale = ref(1)
 
+const resetOffset = ref<Point>({ ...offset })
+
 const contentTransform = ref({
     scale: 1,
-    translate: { ...offset },
+    translate: { ...resetOffset.value },
 })
 
 const containerTransformOriginValue = computed(() =>
@@ -94,8 +96,12 @@ function reset() {
     containerScale.value = 1
     contentTransform.value = {
         scale: 1,
-        translate: { ...offset },
+        translate: { ...resetOffset.value },
     }
+}
+
+function setResetOffset(newOffset: Point) {
+    resetOffset.value = { ...newOffset }
 }
 
 function onWheel(event: WheelEvent) {
@@ -119,12 +125,19 @@ function onPinchEnd(_event: HammerInput) {
     completeScale()
 }
 
+function onDoubletap(event: HammerInput) {
+    // 只有双击空白画布（即事件目标是容器本身）时才复位，避免双击节点时复位
+    if (event.target === container.value) {
+        reset()
+    }
+}
+
 onMounted(() => {
     if (container.value) {
         hammer.value = new Hammer(container.value)
         hammer.value.get('pan').set({ direction: Hammer.DIRECTION_ALL })
         hammer.value.get('pinch').set({ enable: true })
-        hammer.value.on('doubletap', reset)
+        hammer.value.on('doubletap', onDoubletap)
         hammer.value.on('panmove', onPanmove)
         hammer.value.on('pinch', onPinch)
         hammer.value.on('pinchend', onPinchEnd)
@@ -137,7 +150,7 @@ onBeforeUnmount(() => {
         container.value.removeEventListener('wheel', onWheel)
     }
     if (hammer.value) {
-        hammer.value.off('doubletap', reset)
+        hammer.value.off('doubletap', onDoubletap)
         hammer.value.off('panmove', onPanmove)
         hammer.value.off('pinch', onPinch)
         hammer.value.off('pinchend', onPinchEnd)
@@ -146,7 +159,7 @@ onBeforeUnmount(() => {
     }
 })
 
-defineExpose({ reset })
+defineExpose({ reset, setResetOffset })
 </script>
 
 <style scoped lang="less">
