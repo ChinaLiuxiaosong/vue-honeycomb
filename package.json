@@ -1,0 +1,66 @@
+{
+    "name": "vue-honeycomb",
+    "version": "0.1.0",
+    "description": "An interactive honeycomb graph component for Vue 3",
+    "type": "module",
+    "main": "./dist/vue-honeycomb.cjs",
+    "module": "./dist/vue-honeycomb.mjs",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "import": "./dist/vue-honeycomb.mjs",
+            "require": "./dist/vue-honeycomb.cjs",
+            "types": "./dist/index.d.ts"
+        },
+        "./style.css": "./dist/style.css"
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "dev": "vite",
+        "build": "vue-tsc --noEmit && vite build",
+        "build:lib": "vue-tsc --noEmit && vite build --mode lib && bunx vue-tsc -p tsconfig.build.json",
+        "build:demo": "vue-tsc --noEmit && vite build --mode demo",
+        "preview": "vite preview",
+        "typecheck": "vue-tsc --noEmit",
+        "lint": "echo 'No linter configured'",
+        "format": "echo 'No formatter configured'",
+        "prepublishOnly": "bun run build:lib"
+    },
+    "peerDependencies": {
+        "vue": "^3.3.0"
+    },
+    "dependencies": {
+        "hammerjs": "^2.0.8",
+        "lodash-es": "^4.17.21"
+    },
+    "devDependencies": {
+        "@types/hammerjs": "^2.0.45",
+        "@types/lodash-es": "^4.17.12",
+        "@vitejs/plugin-vue": "^5.0.0",
+        "less": "^4.2.0",
+        "typescript": "^5.4.0",
+        "vite": "^5.2.0",
+        "vue": "^3.4.0",
+        "vue-tsc": "^2.0.0"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/ChinaLiuxiaosong/vue-honeycomb.git"
+    },
+    "homepage": "https://chinaliuxiaosong.github.io/vue-honeycomb/",
+    "bugs": {
+        "url": "https://github.com/ChinaLiuxiaosong/vue-honeycomb/issues"
+    },
+    "keywords": [
+        "vue",
+        "vue3",
+        "honeycomb",
+        "graph",
+        "hexagon",
+        "component"
+    ],
+    "license": "MIT",
+    "packageManager": "bun@1.1.0"
+}

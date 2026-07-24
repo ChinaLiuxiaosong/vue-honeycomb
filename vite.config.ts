@@ -1,0 +1,59 @@
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { resolve } from 'path'
+
+export default defineConfig(({ mode }) => {
+    const isLib = mode === 'lib'
+
+    const shared = {
+        plugins: [vue()],
+        resolve: {
+            alias: {
+                '@': resolve(__dirname, 'src'),
+            },
+        },
+    }
+
+    if (isLib) {
+        return {
+            ...shared,
+            build: {
+                lib: {
+                    entry: resolve(__dirname, 'src/index.ts'),
+                    name: 'VueHoneycomb',
+                    fileName: (format) => (format === 'es' ? 'vue-honeycomb.mjs' : 'vue-honeycomb.cjs'),
+                    formats: ['es', 'cjs'],
+                },
+                rollupOptions: {
+                    external: ['vue', 'lodash-es', 'hammerjs'],
+                    output: {
+                        exports: 'named',
+                        globals: {
+                            vue: 'Vue',
+                            'lodash-es': '_',
+                            hammerjs: 'Hammer',
+                        },
+                    },
+                },
+                outDir: 'dist',
+                emptyOutDir: true,
+                cssCodeSplit: false,
+            },
+        }
+    }
+
+    return {
+        ...shared,
+        root: resolve(__dirname, 'demo'),
+        build: {
+            outDir: resolve(__dirname, 'dist-demo'),
+            emptyOutDir: true,
+        },
+        resolve: {
+            alias: {
+                '@': resolve(__dirname, 'src'),
+                'vue-honeycomb': resolve(__dirname, 'src/index.ts'),
+            },
+        },
+    }
+})
