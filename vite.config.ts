@@ -48,6 +48,7 @@ export default defineConfig(({ mode }) => {
     return {
         ...shared,
         root: resolve(__dirname, 'demo'),
+        base: '/vue-honeycomb/',
         build: {
             outDir: resolve(__dirname, 'dist-demo'),
             emptyOutDir: true,
