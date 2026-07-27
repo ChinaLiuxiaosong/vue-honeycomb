@@ -3,7 +3,7 @@
         "target": "ES2020",
         "useDefineForClassFields": true,
         "module": "ESNext",
-        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
         "skipLibCheck": true,
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
@@ -17,10 +17,9 @@
         "noFallthroughCasesInSwitch": true,
         "declaration": true,
         "declarationMap": true,
-        "baseUrl": ".",
         "paths": {
-            "@/*": ["src/*"],
-            "vue-honeycomb": ["src/index.ts"]
+            "@/*": ["./src/*"],
+            "vue-honeycomb": ["./src/index.ts"]
         }
     },
     "include": ["src/**/*.ts", "src/**/*.vue", "demo/**/*.ts", "demo/**/*.vue"],

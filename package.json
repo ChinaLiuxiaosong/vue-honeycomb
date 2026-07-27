@@ -18,15 +18,16 @@
         "dist"
     ],
     "scripts": {
-        "dev": "vite",
-        "build": "vue-tsc --noEmit && vite build",
-        "build:lib": "vue-tsc --noEmit && vite build --mode lib && bunx vue-tsc -p tsconfig.build.json",
-        "build:demo": "vue-tsc --noEmit && vite build --mode demo",
-        "preview": "vite preview",
+        "dev": "bun --bun vite dev",
+        "build": "bun --bun vite build",
+        "build:lib": "bun --bun vite build --mode lib",
+        "build:demo": "bun --bun vite build --mode demo",
+        "build:types": "bunx vue-tsc -p tsconfig.build.json",
+        "preview": "bun --bun vite preview",
         "typecheck": "vue-tsc --noEmit",
         "lint": "echo 'No linter configured'",
         "format": "echo 'No formatter configured'",
-        "prepublishOnly": "bun run build:lib"
+        "prepublishOnly": "bun run build:lib && bun run build:types"
     },
     "peerDependencies": {
         "vue": "^3.3.0"
@@ -38,6 +39,7 @@
     "devDependencies": {
         "@types/hammerjs": "^2.0.45",
         "@types/lodash-es": "^4.17.12",
+        "@types/node": "^20.0.0",
         "@vitejs/plugin-vue": "^5.0.0",
         "less": "^4.2.0",
         "typescript": "^5.4.0",
