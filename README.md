@@ -27,7 +27,7 @@ async function loadData(id?: string): Promise<HoneycombGraphRootNode> {
   return {
     id: id ?? 'root',
     label: '根节点',
-    chlidren: [
+    children: [
       { id: '1', label: '子节点 1' },
       { id: '2', label: '子节点 2' },
     ],
@@ -49,14 +49,29 @@ bun install
 # 启动演示
 bun run dev
 
-# 构建库
+# 构建库（纯 Bun，输出 JS/CSS）
 bun run build:lib
+
+# 生成 TypeScript 类型声明（需 Node.js 兼容环境）
+bun run build:types
 
 # 构建演示
 bun run build:demo
 
 # 类型检查
 bun run typecheck
+
+# 运行测试
+bun test
+```
+
+## 发布
+
+发布到 npm 前，请执行 `prepublishOnly` 脚本，确保同时构建库产物和类型声明：
+
+```bash
+bun run prepublishOnly
+npm publish
 ```
 
 ## Props

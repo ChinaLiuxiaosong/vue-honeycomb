@@ -1,5 +1,5 @@
 <template>
-    <CanvasPanel ref="canvasPanel" class="hexagonal-layout">
+    <CanvasPanel ref="canvasPanel" class="hexagonal-layout" :should-reset="shouldReset">
         <div class="hexagonal-xOy">
             <Hexagon
                 v-for="item of data"
@@ -25,7 +25,11 @@ export interface HexagonalItem {
     point: HexagonalPoint
 }
 
-defineProps<{ data?: T[] }>()
+defineProps<{
+    data?: T[]
+    /** 自定义是否允许 CanvasPanel 复位 */
+    shouldReset?: (target: EventTarget) => boolean
+}>()
 
 const canvasPanel = useTemplateRef('canvasPanel')
 

@@ -4,7 +4,7 @@
         :style="{ '--hexagonal-layout-item-size': `${itemSize}px` }"
         @click="selectedPoint = undefined"
     >
-        <HexagonalLayout ref="hexagonalLayout" :data="computedData">
+        <HexagonalLayout ref="hexagonalLayout" :data="computedData" :should-reset="shouldResetCanvas">
             <template #="{ item }">
                 <div
                     class="honeycomb-graph-item"
@@ -34,6 +34,7 @@ import HexagonalLayout, { type HexagonalItem, type HexagonalPoint } from './Hexa
 import { last, remove } from 'lodash-es'
 import { computed, onBeforeMount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Point } from './CanvasPanel.vue'
+import { HONEYCOMB_LAYOUT } from '@/config/layout'
 import {
     buildGroundPointsLevel1,
     buildGroundPointsLevel2,
@@ -48,7 +49,15 @@ export type HoneycombGraphNode = {
     label: string
 }
 
-export type HoneycombGraphRootNode = HoneycombGraphNode & { chlidren: HoneycombGraphNode[] }
+export type HoneycombGraphRootNode = HoneycombGraphNode & {
+    children: HoneycombGraphNode[]
+    /** @deprecated 已拼写错误，请使用 children */
+    chlidren?: HoneycombGraphNode[]
+}
+
+function normalizeChildren(node: HoneycombGraphRootNode): HoneycombGraphNode[] {
+    return node.children ?? node.chlidren ?? []
+}
 
 const props = withDefaults(
     defineProps<{
@@ -58,7 +67,7 @@ const props = withDefaults(
     }>(),
     {
         colorGroup: () => backgroundColorGroup,
-        itemSize: 60,
+        itemSize: HONEYCOMB_LAYOUT.itemSize,
     }
 )
 
@@ -91,13 +100,15 @@ const dataGroup = ref<GroupedHexagonalData[]>([])
 
 const hexagonalLayout = useTemplateRef('hexagonalLayout')
 
+function shouldResetCanvas(target: EventTarget): boolean {
+    return !(target instanceof Element && target.closest('.honeycomb-graph-item'))
+}
+
 function pointToResetOffset(point: HexagonalPoint): Point {
-    const itemSize = props.itemSize
-    const itemOffset = 2
-    const ratio = 1.1547
+    const { itemSize, itemOffset, hexagonRatio } = HONEYCOMB_LAYOUT
     return {
         x: -(point[0] / 2) * (itemSize + itemOffset),
-        y: point[1] * (itemSize * ratio * 0.75 + itemOffset),
+        y: point[1] * (itemSize * hexagonRatio * 0.75 + itemOffset),
     }
 }
 
@@ -183,6 +194,88 @@ function onItemClick(item: StyledHexagonalData) {
     }
 }
 
+function calcStartPosition(
+    clickPoint: HexagonalPoint,
+    children: HoneycombGraphNode[],
+    primary?: StyledHexagonalData
+): RelativePosition | -1 {
+    if (!primary) return -1
+
+    const top = last(dataGroup.value)
+    if (!top || !inPoints(clickPoint, top.items.map((it) => it.point))) {
+        return -1
+    }
+
+    const position = calcRelativePosition(primary.point, clickPoint)
+    if (position < 0) return -1
+
+    const rootId = primary.node.id
+    const matchedItems = remove(children, (it) => it.id === rootId)
+    if (matchedItems.length) {
+        children.unshift(...matchedItems)
+        return position
+    }
+    return -1
+}
+
+function buildLayoutPoints(
+    center: HexagonalPoint,
+    startPosition: RelativePosition | -1,
+    existingPoints: HexagonalPoint[]
+): HexagonalPoint[] {
+    const groundPointsLevel1 = buildGroundPointsLevel1(center)
+    const groundPointsLevel2 = buildGroundPointsLevel2(center)
+
+    let start: RelativePosition
+    if (startPosition >= 0) {
+        start = startPosition
+    } else {
+        const firstEmptyPointIndex = groundPointsLevel1.findIndex((p) => !inPoints(p, existingPoints))
+        if (firstEmptyPointIndex < 0) {
+            start = 0
+        } else if (firstEmptyPointIndex > 0) {
+            start = firstEmptyPointIndex
+        } else {
+            start = groundPointsLevel1.findLastIndex((p) => inPoints(p, existingPoints)) + 1
+        }
+    }
+
+    const startPosition2 = start * 2
+    return [
+        ...groundPointsLevel1.slice(start),
+        ...groundPointsLevel1.slice(0, start),
+        ...groundPointsLevel2.slice(startPosition2),
+        ...groundPointsLevel2.slice(0, startPosition2),
+    ]
+}
+
+function buildItems(point: HexagonalPoint, node: HoneycombGraphNode, children: HoneycombGraphNode[]): HexagonalData[] {
+    const oldDataList = dataGroup.value.slice(-(nodeStyleList.value.length - 1)).flatMap((data) => data.items)
+    const existingPoints = oldDataList.map((it) => it.point)
+
+    const startPosition = calcStartPosition(point, children, primaryPoint.value)
+    const layoutPoints = buildLayoutPoints(point, startPosition, existingPoints)
+
+    const rootData: HexagonalData = { point, node, visible: true }
+    const items: HexagonalData[] = [rootData]
+    for (let i = 0; i < children.length && i < layoutPoints.length; i++) {
+        items.push({ point: layoutPoints[i], node: children[i] })
+    }
+
+    coverPoints(
+        oldDataList,
+        items.filter((item) => item.visible).map((item) => item.point)
+    )
+
+    return items
+}
+
+function pushDataGroup(items: HexagonalData[]) {
+    const styleIndex = ((last(dataGroup.value)?.styleIndex ?? -1) + 1) % nodeStyleList.value.length
+    dataGroup.value.push({ styleIndex, items })
+    dataGroup.value = dataGroup.value.slice(-nodeStyleList.value.length)
+}
+
 function loadData(id: string | undefined, point: HexagonalPoint) {
     resetStatus()
     loading.value = true
@@ -193,84 +286,10 @@ function loadData(id: string | undefined, point: HexagonalPoint) {
             selectedPoint.value = undefined
         })
         .then((r) => {
-            const {
-                id,
-                label,
-                chlidren: [...chlidren],
-            } = r
-
-            // 如果点击的位置与当前的主要点相邻，并且新加载的数据中有当前的主要点
-            // 则从当前的主要点开始布局，并且把新加载的数据中的当前的主要点放到第一个位置
-            let startPosition: RelativePosition | -1 = -1
-            if (primaryPoint.value) {
-                const top = last(dataGroup.value)
-                if (top) {
-                    if (
-                        inPoints(
-                            point,
-                            top.items.map((it) => it.point)
-                        )
-                    ) {
-                        startPosition = calcRelativePosition(primaryPoint.value.point, point)
-                        if (startPosition > -1) {
-                            const rootId = primaryPoint.value.node.id
-                            const matchedItems = remove(chlidren, (it) => it.id === rootId)
-                            if (matchedItems.length) {
-                                chlidren.unshift(...matchedItems)
-                            } else {
-                                startPosition = -1
-                            }
-                        }
-                    }
-                }
-            }
-            const rootData: HexagonalData = { point, node: { id, label }, visible: true }
-
-            const oldDataList = dataGroup.value.slice(-(nodeStyleList.value.length - 1)).flatMap((data) => data.items)
-            const items: HexagonalData[] = [rootData]
-
-            // 计算第一层布局开始位置
-            // 如果点击的位置与当前的主要点相邻，并且新加载的数据中有当前的主要点，则从当前的主要点开始布局
-            // 否则，开始从左上顺时针寻找空位
-            // 如果没有空位，则从默认的左上开始
-            // 如果有空位，判断空位位置
-            // 如果空位位置正好不是左上，则从空位开始
-            // 如果空位正好是左上，则再从左上逆时针查找最远的空位
-            const existingPoints = oldDataList.map((it) => it.point)
-            const groundPointsLevel1 = buildGroundPointsLevel1(point)
-            const groundPointsLevel2 = buildGroundPointsLevel2(point)
-            if (startPosition < 0) {
-                const firstEmptyPointIndex = groundPointsLevel1.findIndex((p) => !inPoints(p, existingPoints))
-                if (firstEmptyPointIndex < 0) {
-                    startPosition = 0
-                } else if (firstEmptyPointIndex > 0) {
-                    startPosition = firstEmptyPointIndex
-                } else {
-                    startPosition = groundPointsLevel1.findLastIndex((p) => inPoints(p, existingPoints)) + 1
-                }
-            }
-            // 计算第二层布局开始位置
-            const startPosition2 = startPosition * 2
-            // 组织计算后的布局点
-            const points: HexagonalPoint[] = []
-            points.push(...groundPointsLevel1.slice(startPosition))
-            points.push(...groundPointsLevel1.slice(0, startPosition))
-            points.push(...groundPointsLevel2.slice(startPosition2))
-            points.push(...groundPointsLevel2.slice(0, startPosition2))
-
-            for (let i = 0; i < chlidren.length && i < points.length; i++) {
-                items.push({ point: points[i], node: chlidren[i] })
-            }
-
-            coverPoints(
-                oldDataList,
-                items.filter((item) => item.visible).map((item) => item.point)
-            )
-
-            const styleIndex = ((last(dataGroup.value)?.styleIndex ?? -1) + 1) % nodeStyleList.value.length
-            dataGroup.value.push({ styleIndex, items })
-            dataGroup.value = dataGroup.value.slice(-nodeStyleList.value.length)
-
+            const { id, label } = r
+            const children = [...normalizeChildren(r)]
+            const items = buildItems(point, { id, label }, children)
+            pushDataGroup(items)
             resetTimer()
         })
 }

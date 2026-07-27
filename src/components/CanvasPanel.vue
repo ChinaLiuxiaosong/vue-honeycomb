@@ -22,7 +22,14 @@ const {
     offset = { x: 0, y: 0 },
     minScale = 0.5,
     maxScale = 3,
-} = defineProps<{ offset?: Point; minScale?: number; maxScale?: number }>()
+    shouldReset,
+} = defineProps<{
+    offset?: Point
+    minScale?: number
+    maxScale?: number
+    /** 自定义是否允许复位，返回 true 时双击才会复位 */
+    shouldReset?: (target: EventTarget) => boolean
+}>()
 
 const containerTransformOrigin = ref<Point>()
 
@@ -126,8 +133,10 @@ function onPinchEnd(_event: HammerInput) {
 }
 
 function onDoubletap(event: HammerInput) {
-    // 只有双击空白画布（即事件目标是容器本身）时才复位，避免双击节点时复位
-    if (event.target === container.value) {
+    // 只有双击空白画布（即事件目标是容器本身，或未命中自定义禁用目标）时才复位
+    const target = event.target
+    const allowReset = shouldReset ? shouldReset(target) : target === container.value
+    if (allowReset) {
         reset()
     }
 }

@@ -117,8 +117,22 @@ const conceptPool = [
 const NODE_COUNT = 100
 const MIN_DEGREE = 2
 const MAX_DEGREE = 20
+const DEFAULT_SEED = 42
 
-function buildGraph() {
+/**
+ * 简单的线性同余随机数生成器，支持可复现的 seed。
+ * 参考：https://en.wikipedia.org/wiki/Linear_congruential_generator
+ */
+function createRng(seed: number) {
+    let state = seed
+    return function random() {
+        state = (state * 9301 + 49297) % 233280
+        return state / 233280
+    }
+}
+
+function buildGraph(seed: number) {
+    const random = createRng(seed)
     const nodes: HoneycombGraphNode[] = Array.from({ length: NODE_COUNT }, (_, i) => ({
         id: `node-${i}`,
         label: conceptPool[i % conceptPool.length],
@@ -142,9 +156,9 @@ function buildGraph() {
 
     // 再为每个节点随机添加若干条边
     for (const node of nodes) {
-        const degree = MIN_DEGREE + Math.floor(Math.random() * (MAX_DEGREE - MIN_DEGREE + 1))
+        const degree = MIN_DEGREE + Math.floor(random() * (MAX_DEGREE - MIN_DEGREE + 1))
         while (edges.get(node.id)!.size < degree) {
-            const target = nodes[Math.floor(Math.random() * NODE_COUNT)].id
+            const target = nodes[Math.floor(random() * NODE_COUNT)].id
             connect(node.id, target)
         }
     }
@@ -152,11 +166,28 @@ function buildGraph() {
     return { nodes, edges }
 }
 
-const { nodes, edges } = buildGraph()
-const nodeMap = new Map(nodes.map((n) => [n.id, n]))
+let seed = DEFAULT_SEED
+let graph = buildGraph(seed)
+let nodeMap = new Map(graph.nodes.map((n) => [n.id, n]))
+
+/**
+ * 设置演示数据的随机种子。相同的种子会生成完全一致的图结构。
+ */
+export function setGraphSeed(newSeed: number) {
+    seed = newSeed
+    graph = buildGraph(seed)
+    nodeMap = new Map(graph.nodes.map((n) => [n.id, n]))
+}
+
+/**
+ * 获取当前演示数据的随机种子。
+ */
+export function getGraphSeed() {
+    return seed
+}
 
 export function loadData(id?: string): Promise<HoneycombGraphRootNode> {
-    const key = id ?? nodes[0].id
+    const key = id ?? graph.nodes[0].id
     const node = nodeMap.get(key)
 
     return new Promise((resolve, reject) => {
@@ -166,15 +197,15 @@ export function loadData(id?: string): Promise<HoneycombGraphRootNode> {
                 return
             }
 
-            const neighborIds = edges.get(key) ?? new Set()
-            const chlidren: HoneycombGraphNode[] = Array.from(neighborIds)
+            const neighborIds = graph.edges.get(key) ?? new Set()
+            const children: HoneycombGraphNode[] = Array.from(neighborIds)
                 .map((neighborId) => nodeMap.get(neighborId))
                 .filter((n): n is HoneycombGraphNode => !!n)
 
             resolve({
                 id: node.id,
                 label: node.label,
-                chlidren,
+                children,
             })
         }, 300 + Math.random() * 400)
     })
